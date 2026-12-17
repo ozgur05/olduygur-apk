@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="oui" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#A63A2B" />
+  <meta name="description" content="Offline Ancient Uyghur virtual keyboard and manuscript editor using authentic QochoOldUyghur-Regular v1.002." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Ancient Uyghur Offline Web Keyboard</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Ancient Uyghur Web</span>
+        <span class="offline-pill">Offline PWA</span>
+      </div>
+      <div class="controls-row">
+        <select id="layout-select" class="select-pill" aria-label="Keyboard layout">
+          <option value="old_uyghur">Phonetic</option>
+          <option value="old_uyghur_qwerty">QWERTY</option>
+        </select>
+        <select id="font-select" class="select-pill" aria-label="Font family">
+          <option value="qocho">Qocho v1.002</option>
+          <option value="noto">Noto Serif</option>
+        </select>
+        <button id="mode-toggle" type="button" class="btn-pill">Vertical</button>
+        <button id="theme-toggle" type="button" class="btn-pill">Dark</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <button id="btn-copy" type="button" class="tool-btn primary">Copy</button>
+      <button id="btn-select-all" type="button" class="tool-btn">Select All</button>
+      <button id="btn-undo" type="button" class="tool-btn">Undo</button>
+      <button id="btn-redo" type="button" class="tool-btn">Redo</button>
+      <button id="btn-sample" type="button" class="tool-btn">Sample</button>
+      <button id="btn-clear" type="button" class="tool-btn">Clear</button>
+    </div>
+
+    <main class="editor-area">
+      <textarea
+        id="editor"
+        class="uyghur-text"
+        dir="rtl"
+        lang="oui"
+        inputmode="none"
+        spellcheck="false"
+        placeholder="Tap the Ancient Uyghur keys below…"
+        aria-label="Ancient Uyghur text editor"></textarea>
+      <div id="manuscript-preview" aria-label="Traditional vertical manuscript preview"></div>
+      <div class="status-bar">
+        <span id="char-count">0 chars</span>
+        <button id="pending-badge" type="button" class="pending-badge"></button>
+        <span>QochoOldUyghur-Regular v1.002</span>
+      </div>
+    </main>
+
+    <section id="keyboard-dock" class="keyboard-dock" aria-label="Ancient Uyghur virtual keyboard">
+      <div id="alt-popup" class="alt-popup" role="menu"></div>
+      <div id="kb-rows"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

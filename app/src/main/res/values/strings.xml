@@ -1,0 +1,62 @@
+<resources>
+    <string name="app_name">Ancient Uyghur</string>
+    <string name="ime_service_label">Ancient Uyghur Keyboard</string>
+    <string name="ime_subtype_phonetic">Old Uyghur (Phonetic Complete)</string>
+    <string name="ime_subtype_qwerty">Old Uyghur (QWERTY Complete)</string>
+
+    <string name="nav_studio">Studio</string>
+    <string name="nav_web_editor">Web Editor</string>
+    <string name="nav_reference">Key Map</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="hero_title">Qocho Scriptorium</string>
+    <string name="hero_subtitle">Classical Old Uyghur Input Method &amp; Offline Editor</string>
+    <string name="status_offline_badge">100% Offline • Qocho v1.002</string>
+
+    <string name="ime_status_title">System Keyboard Status</string>
+    <string name="ime_status_enabled">Enabled in Android Settings</string>
+    <string name="ime_status_disabled">Not yet enabled in Android Settings</string>
+    <string name="ime_status_active">Currently selected as active keyboard</string>
+    <string name="ime_status_inactive">Tap Switch Keyboard to select it for Chrome &amp; apps</string>
+    <string name="btn_enable_keyboard">Enable Keyboard</string>
+    <string name="btn_switch_keyboard">Switch Keyboard</string>
+
+    <string name="editor_section_title">Native Scratchpad &amp; Manuscript Preview</string>
+    <string name="editor_placeholder">Tap here to test typing in Ancient Uyghur…</string>
+    <string name="mode_horizontal">Horizontal RTL</string>
+    <string name="mode_vertical">Vertical Manuscript</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_sample">Sample</string>
+    <string name="action_select_all">Select All</string>
+    <string name="copied_feedback">Copied to clipboard</string>
+    <string name="pasted_feedback">Pasted from clipboard</string>
+
+    <string name="web_editor_title">Offline Web Keyboard &amp; PWA</string>
+    <string name="web_editor_badge">Bundled Local Assets • Zero Network</string>
+
+    <string name="reference_title">Desktop v1.2.1 Mapping Reference</string>
+    <string name="reference_subtitle">All 32 QochoOldUyghur-Regular v1.002 codepoints, dead keys, ligatures &amp; compose sequences</string>
+
+    <string name="settings_title">Keyboard Preferences</string>
+    <string name="settings_layout_title">Default Keyboard Layout</string>
+    <string name="settings_font_title">Preview &amp; Keycap Font</string>
+    <string name="settings_theme_title">Keyboard Appearance</string>
+    <string name="settings_haptics_title">Haptic Key Feedback</string>
+    <string name="settings_haptics_desc">Subtle vibration on key taps and long-press alternates</string>
+    <string name="settings_popup_title">Key Preview Popup</string>
+    <string name="settings_popup_desc">Show enlarged glyph callout when pressing keys</string>
+    <string name="settings_guide_title">Setup &amp; Chrome Guide</string>
+
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_backspace">Backspace</string>
+    <string name="cd_enter">Enter</string>
+    <string name="cd_shift">Shift / Alternate layer</string>
+    <string name="cd_altgr">AltGr shaping controls</string>
+    <string name="cd_switch_ime">Switch system keyboard</string>
+    <string name="cd_symbols">Symbols and punctuation</string>
+    <string name="cd_cursor_left">Move cursor left</string>
+    <string name="cd_cursor_right">Move cursor right</string>
+    <string name="cd_hero_banner">Qocho calligraphy scriptorium desk</string>
+</resources>

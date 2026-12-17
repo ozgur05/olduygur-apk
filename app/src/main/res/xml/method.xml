@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.example.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeExtraValue="layout=old_uyghur"
+        android:imeSubtypeLocale="oui"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="false"
+        android:label="@string/ime_subtype_phonetic"
+        android:languageTag="oui-Ougr" />
+
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeExtraValue="layout=old_uyghur_qwerty"
+        android:imeSubtypeLocale="oui"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="false"
+        android:label="@string/ime_subtype_qwerty"
+        android:languageTag="oui-Ougr" />
+</input-method>

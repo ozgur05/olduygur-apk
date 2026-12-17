@@ -1,0 +1,25 @@
+{
+  "name": "Ancient Uyghur Keyboard",
+  "short_name": "Ancient Uyghur",
+  "description": "Offline Classical/Ancient Uyghur virtual keyboard and manuscript editor with authentic QochoOldUyghur-Regular v1.002 font.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FAF6EE",
+  "theme_color": "#A63A2B",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

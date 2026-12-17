@@ -1,0 +1,6 @@
+{
+  "name": "Ancient Uyghur",
+  "description": "Offline native Android system keyboard (IME) and PWA web editor for Classical/Ancient Uyghur using the authentic QochoOldUyghur-Regular v1.002 font.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
