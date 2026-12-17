@@ -2,18 +2,24 @@ name: Android APK Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
       - 'android-v*'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (e.g. android-v1.0.0)'
-        required: true
-        default: 'android-v1.0.0'
+        description: 'Optional release tag (defaults to version from app/build.gradle.kts)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-and-release:
@@ -23,53 +29,96 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Decode debug keystore if needed
+      - name: Prepare gradlew and signing keystore
         run: |
-          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+          chmod +x gradlew
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
 
       - name: Run unit and Robolectric regression tests
         run: ./gradlew :app:testDebugUnitTest
 
-      - name: Build signed APK
+      - name: Build installable signed APK
         id: build_apk
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          TAG_NAME="${{ github.event.inputs.release_tag || github.ref_name }}"
-          OUT_APK="AncientUyghurKeyboard-${TAG_NAME}.apk"
+          VERSION_NAME=$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')
+          VERSION_CODE=$(grep -oE 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | head -n1 | sed -E 's/.*=\s*([0-9]+)/\1/')
+          VERSION_NAME="${VERSION_NAME:-1.0.0}"
+          VERSION_CODE="${VERSION_CODE:-1}"
+
+          if [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            TAG_NAME="${{ github.event.inputs.release_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG_NAME="${{ github.ref_name }}"
+          else
+            TAG_NAME="v${VERSION_NAME}-b${VERSION_CODE}"
+          fi
+
+          OUT_APK="AncientUyghurKeyboard-Android-${TAG_NAME}.apk"
 
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
             ./gradlew :app:assembleRelease
             cp app/build/outputs/apk/release/app-release.apk "$OUT_APK"
+            BUILD_KIND="release"
           else
             ./gradlew :app:assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk "$OUT_APK"
+            BUILD_KIND="signed-apk"
           fi
 
           sha256sum "$OUT_APK" > SHA256SUMS.txt
           echo "apk_file=$OUT_APK" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_kind=$BUILD_KIND" >> "$GITHUB_OUTPUT"
 
-      - name: Publish GitHub Release with APK
+      - name: Publish automatic GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.build_apk.outputs.tag_name }}
-          name: Ancient Uyghur Keyboard (${{ steps.build_apk.outputs.tag_name }})
+          name: Ancient Uyghur Keyboard Android (${{ steps.build_apk.outputs.tag_name }})
+          draft: false
+          prerelease: false
+          make_latest: true
           generate_release_notes: true
+          body: |
+            ## Ancient Uyghur Keyboard for Android (${{ steps.build_apk.outputs.tag_name }})
+
+            - **Authentic Font**: `QochoOldUyghur-Regular v1.002` bundled offline (`SHA-256: ab004593f93dc41a275c18cfa09d2c29e97edd1f502abee708eee12c54fac232`)
+            - **Layouts**: Full desktop v1.2.1 parity (`Old Uyghur Phonetic Complete` & `Old Uyghur QWERTY Complete`)
+            - **100% Offline**: Native Android System Keyboard (IME) + Offline Web Keyboard/PWA with zero `INTERNET` permission.
+
+            ### Installation
+            1. Download `${{ steps.build_apk.outputs.apk_file }}` below and install it on Android 7.0+.
+            2. Open **Ancient Uyghur** → tap **Enable Keyboard** → toggle **Ancient Uyghur Keyboard** on.
+            3. Tap **Switch Keyboard** (or the globe key) to type in Google Chrome and any Android app.
           files: |
             ${{ steps.build_apk.outputs.apk_file }}
             SHA256SUMS.txt
