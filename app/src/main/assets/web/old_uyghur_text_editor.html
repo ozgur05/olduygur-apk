@@ -1581,6 +1581,10 @@
         function downloadTextFile(text, timestamp, title) {
             const safeTitle = title ? title.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 40) : '';
             const name = safeTitle ? `${safeTitle}.txt` : `uyghur-note-${getStamp(timestamp)}.txt`;
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+                window.AndroidBridge.saveTextFile(text, name, 'text/plain');
+                return;
+            }
             const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
             triggerBlobDownload(blob, name);
         }
@@ -1943,7 +1947,8 @@
 
         function openPngModal(exportData) {
             pngPreviewImg.src = exportData.dataUrl;
-            const shareSupported = canSharePngFile(exportData.blob, exportData.filename);
+            const hasNativeShare = Boolean(window.AndroidBridge && typeof window.AndroidBridge.sharePngBase64 === 'function');
+            const shareSupported = hasNativeShare || canSharePngFile(exportData.blob, exportData.filename);
             pngShareBtn.style.display = shareSupported ? 'inline-flex' : 'none';
             pngModal.classList.add('open');
             pngModal.setAttribute('aria-hidden', 'false');
@@ -2479,6 +2484,11 @@
 
         pngShareBtn.addEventListener('click', async () => {
             if (!lastExportedPng) return;
+            if (window.AndroidBridge && typeof window.AndroidBridge.sharePngBase64 === 'function') {
+                const ok = window.AndroidBridge.sharePngBase64(lastExportedPng.dataUrl, lastExportedPng.filename);
+                flashButton(pngShareBtn, 'Share / Save', ok ? 'Sharing ✓' : 'Failed', Boolean(ok));
+                return;
+            }
             try {
                 const file = new File([lastExportedPng.blob], lastExportedPng.filename, { type: 'image/png' });
                 await navigator.share({
@@ -2494,6 +2504,11 @@
 
         pngDownloadBtn.addEventListener('click', () => {
             if (!lastExportedPng) return;
+            if (window.AndroidBridge && typeof window.AndroidBridge.savePngBase64 === 'function') {
+                const ok = window.AndroidBridge.savePngBase64(lastExportedPng.dataUrl, lastExportedPng.filename);
+                flashButton(pngDownloadBtn, 'Download File', ok ? 'Saved ✓' : 'Save failed', Boolean(ok));
+                return;
+            }
             try {
                 const a = document.createElement('a');
                 a.href = lastExportedPng.dataUrl;
@@ -2534,8 +2549,19 @@
                 exportedAt: new Date().toISOString(),
                 notes: notes
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-            triggerBlobDownload(blob, `uyghur-notes-backup-${getStamp(Date.now())}.json`);
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const filename = `uyghur-notes-backup-${getStamp(Date.now())}.json`;
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+                const ok = window.AndroidBridge.saveTextFile(jsonStr, filename, 'application/json');
+                showModalBanner(
+                    ok
+                        ? `Backup saved to Downloads/AncientUyghur (${toPersianDigits(notes.length)} notes).`
+                        : 'Could not save backup file.'
+                );
+                return;
+            }
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+            triggerBlobDownload(blob, filename);
             showModalBanner(`Backup downloaded (${toPersianDigits(notes.length)} notes).`);
         });
 

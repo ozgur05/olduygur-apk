@@ -4,16 +4,23 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,21 +60,97 @@ private enum class OfflineWebMode(val label: String, val url: String) {
     VIRTUAL_KEYBOARD("Web Keyboard PWA", LOCAL_KEYBOARD_PWA_ENTRY)
 }
 
-private class OfflineClipboardBridge(
+private data class PendingDocumentSave(
+    val bytes: ByteArray,
+    val filename: String
+)
+
+private class OfflineWebBridge(
     private val context: Context,
-    private val onCopied: (String) -> Unit
+    private val onShowMessage: (String) -> Unit,
+    private val onRequestCreatePng: (ByteArray, String) -> Unit,
+    private val onRequestCreateDocument: (ByteArray, String) -> Unit
 ) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     @JavascriptInterface
     fun copyToClipboard(text: String) {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Ancient Uyghur", text))
-        onCopied("Copied from offline web editor")
+        mainHandler.post {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("Ancient Uyghur", text))
+            onShowMessage("Copied from offline web editor")
+        }
     }
 
     @JavascriptInterface
     fun openKeyboardPicker() {
-        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.showInputMethodPicker()
+        mainHandler.post {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showInputMethodPicker()
+        }
+    }
+
+    @JavascriptInterface
+    fun savePngBase64(dataUrl: String, filename: String): Boolean {
+        return try {
+            val pngBytes = OfflineFileExporter.decodeDataUrlOrBase64(dataUrl)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val result = OfflineFileExporter.saveImageToGalleryApi29(context, pngBytes, filename)
+                mainHandler.post {
+                    result.onSuccess { onShowMessage(it) }
+                        .onFailure { onShowMessage("Could not save PNG: ${it.message ?: "error"}") }
+                }
+                result.isSuccess
+            } else {
+                mainHandler.post { onRequestCreatePng(pngBytes, filename) }
+                true
+            }
+        } catch (t: Throwable) {
+            mainHandler.post { onShowMessage("Could not save PNG") }
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun sharePngBase64(dataUrl: String, filename: String): Boolean {
+        return try {
+            val pngBytes = OfflineFileExporter.decodeDataUrlOrBase64(dataUrl)
+            mainHandler.post {
+                OfflineFileExporter.sharePng(context, pngBytes, filename)
+                    .onFailure { onShowMessage("Could not share PNG") }
+            }
+            true
+        } catch (t: Throwable) {
+            mainHandler.post { onShowMessage("Could not share PNG") }
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun saveTextFile(text: String, filename: String, mimeType: String): Boolean {
+        return try {
+            val safeMime = mimeType.ifBlank { "text/plain" }
+            val bytes = text.toByteArray(Charsets.UTF_8)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val result = OfflineFileExporter.saveDocumentToDownloadsApi29(
+                    context = context,
+                    bytes = bytes,
+                    filename = filename,
+                    mimeType = safeMime
+                )
+                mainHandler.post {
+                    result.onSuccess { onShowMessage(it) }
+                        .onFailure { onShowMessage("Could not save file: ${it.message ?: "error"}") }
+                }
+                result.isSuccess
+            } else {
+                mainHandler.post { onRequestCreateDocument(bytes, filename) }
+                true
+            }
+        } catch (t: Throwable) {
+            mainHandler.post { onShowMessage("Could not save file") }
+            false
+        }
     }
 }
 
@@ -86,6 +169,41 @@ fun OfflineWebEditorScreen(
 ) {
     val context = LocalContext.current
     var mode by rememberSaveable { mutableStateOf(OfflineWebMode.TEXT_EDITOR) }
+
+    // Pending SAF saves (Android 7-9 fallback) and <input type="file"> callback
+    var pendingSave by remember { mutableStateOf<PendingDocumentSave?>(null) }
+    var fileChooserCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+
+    val createPngLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        val pending = pendingSave
+        pendingSave = null
+        if (uri != null && pending != null) {
+            OfflineFileExporter.writeBytesToUri(context, uri, pending.bytes)
+                .onSuccess { onShowMessage("Saved ${pending.filename}") }
+                .onFailure { onShowMessage("Could not save ${pending.filename}") }
+        }
+    }
+
+    val createDocLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("*/*")
+    ) { uri ->
+        val pending = pendingSave
+        pendingSave = null
+        if (uri != null && pending != null) {
+            OfflineFileExporter.writeBytesToUri(context, uri, pending.bytes)
+                .onSuccess { onShowMessage("Saved ${pending.filename}") }
+                .onFailure { onShowMessage("Could not save ${pending.filename}") }
+        }
+    }
+
+    val openDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        fileChooserCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        fileChooserCallback = null
+    }
 
     val assetLoader = remember(context) {
         WebViewAssetLoader.Builder()
@@ -147,6 +265,19 @@ fun OfflineWebEditorScreen(
                 .fillMaxWidth()
                 .weight(1f),
             factory = { ctx ->
+                val bridge = OfflineWebBridge(
+                    context = ctx,
+                    onShowMessage = onShowMessage,
+                    onRequestCreatePng = { bytes, filename ->
+                        pendingSave = PendingDocumentSave(bytes, filename)
+                        createPngLauncher.launch(OfflineFileExporter.sanitizeFilename(filename, "uyghur-image.png"))
+                    },
+                    onRequestCreateDocument = { bytes, filename ->
+                        pendingSave = PendingDocumentSave(bytes, filename)
+                        createDocLauncher.launch(OfflineFileExporter.sanitizeFilename(filename, "uyghur-note.txt"))
+                    }
+                )
+
                 WebView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -169,11 +300,55 @@ fun OfflineWebEditorScreen(
                         cacheMode = WebSettings.LOAD_NO_CACHE
                         setSupportZoom(false)
                     }
-                    addJavascriptInterface(
-                        OfflineClipboardBridge(ctx, onShowMessage),
-                        "AndroidBridge"
-                    )
-                    webChromeClient = WebChromeClient()
+                    addJavascriptInterface(bridge, "AndroidBridge")
+                    setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+                        if (url.startsWith("data:image/png", ignoreCase = true)) {
+                            val name = contentDisposition
+                                ?.substringAfter("filename=", "")
+                                ?.trim('"', ' ')
+                                ?.ifBlank { "uyghur-image.png" }
+                                ?: "uyghur-image.png"
+                            bridge.savePngBase64(url, name)
+                        } else if (url.startsWith("data:", ignoreCase = true)) {
+                            val bytes = OfflineFileExporter.decodeDataUrlOrBase64(url)
+                            val name = contentDisposition
+                                ?.substringAfter("filename=", "")
+                                ?.trim('"', ' ')
+                                ?.ifBlank { "uyghur-export.txt" }
+                                ?: "uyghur-export.txt"
+                            bridge.saveTextFile(String(bytes, Charsets.UTF_8), name, mimeType ?: "text/plain")
+                        }
+                    }
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onShowFileChooser(
+                            webView: WebView?,
+                            filePathCallback: ValueCallback<Array<Uri>>?,
+                            fileChooserParams: FileChooserParams?
+                        ): Boolean {
+                            fileChooserCallback?.onReceiveValue(null)
+                            fileChooserCallback = filePathCallback
+                            val acceptTypes = fileChooserParams?.acceptTypes
+                                ?.filter { it.isNotBlank() }
+                                ?.map { type ->
+                                    when (type.lowercase()) {
+                                        ".txt" -> "text/plain"
+                                        ".json" -> "application/json"
+                                        else -> type
+                                    }
+                                }
+                                ?.distinct()
+                                ?.toTypedArray()
+                            val mimeArray = if (acceptTypes.isNullOrEmpty()) arrayOf("*/*") else acceptTypes
+                            return try {
+                                openDocumentLauncher.launch(mimeArray)
+                                true
+                            } catch (e: Exception) {
+                                fileChooserCallback?.onReceiveValue(null)
+                                fileChooserCallback = null
+                                false
+                            }
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun shouldInterceptRequest(
                             view: WebView,
