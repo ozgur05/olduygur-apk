@@ -10,18 +10,40 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 
 private const val LOCAL_WEB_ORIGIN = "https://appassets.androidplatform.net"
-private const val LOCAL_WEB_ENTRY = "$LOCAL_WEB_ORIGIN/assets/web/index.html"
+private const val LOCAL_KEYBOARD_PWA_ENTRY = "$LOCAL_WEB_ORIGIN/assets/web/index.html"
+private const val LOCAL_TEXT_EDITOR_ENTRY = "$LOCAL_WEB_ORIGIN/assets/web/old_uyghur_text_editor.html"
+
+private enum class OfflineWebMode(val label: String, val url: String) {
+    VIRTUAL_KEYBOARD("Web Keyboard PWA", LOCAL_KEYBOARD_PWA_ENTRY),
+    TEXT_EDITOR("Old Uyghur Text Editor", LOCAL_TEXT_EDITOR_ENTRY)
+}
 
 private class OfflineClipboardBridge(
     private val context: Context,
@@ -36,7 +58,10 @@ private class OfflineClipboardBridge(
 }
 
 /**
- * Hosts the bundled offline Web Keyboard & PWA strictly from APK assets via [WebViewAssetLoader].
+ * Hosts both bundled offline web tools strictly from APK assets via [WebViewAssetLoader]:
+ * 1. Ancient Uyghur Offline Virtual Keyboard & PWA (`index.html`)
+ * 2. Standalone Old Uyghur Text Editor (`old_uyghur_text_editor.html`)
+ *
  * Network loading is disabled at the WebView engine level (`blockNetworkLoads = true`).
  */
 @SuppressLint("SetJavaScriptEnabled")
@@ -46,6 +71,8 @@ fun OfflineWebEditorScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var mode by rememberSaveable { mutableStateOf(OfflineWebMode.VIRTUAL_KEYBOARD) }
+
     val assetLoader = remember(context) {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
@@ -57,8 +84,34 @@ fun OfflineWebEditorScreen(
             .fillMaxSize()
             .testTag("offline_web_editor_screen")
     ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OfflineWebMode.entries.forEach { item ->
+                    FilterChip(
+                        selected = mode == item,
+                        onClick = { mode = item },
+                        label = { Text(item.label) },
+                        modifier = Modifier.testTag("web_mode_${item.name.lowercase()}")
+                    )
+                }
+            }
+        }
+
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.apply {
@@ -86,11 +139,17 @@ fun OfflineWebEditorScreen(
                             view: WebView,
                             request: WebResourceRequest
                         ): Boolean {
-                            // Keep navigation strictly inside bundled local assets
                             return !request.url.toString().startsWith(LOCAL_WEB_ORIGIN)
                         }
                     }
-                    loadUrl(LOCAL_WEB_ENTRY)
+                    tag = mode.url
+                    loadUrl(mode.url)
+                }
+            },
+            update = { webView ->
+                if (webView.tag != mode.url) {
+                    webView.tag = mode.url
+                    webView.loadUrl(mode.url)
                 }
             }
         )

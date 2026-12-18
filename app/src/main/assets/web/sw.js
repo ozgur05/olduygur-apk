@@ -2,6 +2,7 @@ const CACHE_NAME = 'qocho-old-uyghur-pwa-v1.0.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './old_uyghur_text_editor.html',
   './styles.css',
   './engine.js',
   './app.js',

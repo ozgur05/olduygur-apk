@@ -236,6 +236,7 @@ class AncientUyghurRegressionTest {
         // Verify all offline PWA web assets are bundled inside APK
         val requiredAssets = listOf(
             "web/index.html",
+            "web/old_uyghur_text_editor.html",
             "web/styles.css",
             "web/engine.js",
             "web/app.js",
