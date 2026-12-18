@@ -98,6 +98,7 @@
         height: 100%;
         margin: 0;
         padding: 0;
+        overflow: hidden;
     }
 
     body {
@@ -113,12 +114,14 @@
         display: flex;
         flex-direction: column;
         flex: 1;
-        min-height: 100dvh;
+        height: 100%;
+        min-height: 0;
         max-width: 1100px;
         width: 100%;
         margin: 0 auto;
-        padding: 10px 12px 0;
-        gap: 8px;
+        padding: 8px 10px 0;
+        gap: 6px;
+        overflow: hidden;
     }
 
     /* نوار ابزار اصلی فشرده */
@@ -128,6 +131,7 @@
         border-radius: 12px;
         box-shadow: var(--shadow);
         overflow: hidden;
+        flex-shrink: 0;
     }
 
     .toolbar-primary {
@@ -304,6 +308,8 @@
         padding: 10px 12px 12px;
         border-top: 1px solid var(--border-subtle);
         background: var(--bg-subtle);
+        max-height: 42vh;
+        overflow-y: auto;
     }
 
     .settings-panel.open {
@@ -415,16 +421,16 @@
         flex: 1;
         display: flex;
         flex-direction: column;
-        min-height: 0;
+        min-height: 96px;
     }
 
     .editor {
         flex: 1;
         width: 100%;
-        min-height: 55vh;
+        min-height: 0;
         border: 1px solid var(--border);
         border-radius: 12px;
-        padding: 18px;
+        padding: 14px;
 
         font-family: "QochoOldUyghur", sans-serif;
         font-size: 32px;
@@ -450,8 +456,8 @@
         text-align: right;
         overflow-x: auto;
         overflow-y: hidden;
-        height: calc(100dvh - 155px);
-        min-height: 340px;
+        height: auto;
+        min-height: 0;
         -webkit-overflow-scrolling: touch;
     }
 
@@ -474,13 +480,128 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 8px 12px;
-        margin-bottom: 10px;
+        padding: 6px 12px;
+        margin-bottom: 6px;
         background: var(--bg-surface);
         border: 1px solid var(--border);
         border-radius: 10px;
         font-size: 12.5px;
         color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    /* صفحه‌کلید مجازی داخلی اویغوری باستان */
+    .uyghur-kb-dock {
+        display: none;
+        flex-direction: column;
+        gap: 5px;
+        padding: 7px 6px 8px;
+        margin: 0 -10px;
+        background: var(--bg-surface);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+        user-select: none;
+        touch-action: manipulation;
+    }
+
+    .uyghur-kb-dock.open {
+        display: flex;
+    }
+
+    .uyghur-kb-strip {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    .uyghur-kb-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .uyghur-kb-chip {
+        flex: 0 0 auto;
+        min-width: 34px;
+        height: 30px;
+        padding: 0 7px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--bg-subtle);
+        color: var(--text-main);
+        font-family: "QochoOldUyghur", sans-serif;
+        font-size: 20px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .uyghur-kb-chip:active {
+        background: var(--bg-active);
+        border-color: var(--accent);
+    }
+
+    .uyghur-kb-row {
+        display: flex;
+        gap: 4px;
+        width: 100%;
+    }
+
+    .uyghur-kb-key {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        padding: 0 2px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+        color: var(--text-main);
+        font-family: "QochoOldUyghur", sans-serif;
+        font-size: 22px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .uyghur-kb-key:active {
+        background: var(--bg-active);
+        border-color: var(--accent);
+        transform: translateY(1px);
+    }
+
+    .uyghur-kb-key.fn-key {
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 12.5px;
+        font-weight: 600;
+        background: var(--bg-hover);
+    }
+
+    .uyghur-kb-key.accent-key {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .uyghur-kb-hint {
+        position: absolute;
+        top: 2px;
+        right: 4px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 9px;
+        font-weight: 600;
+        color: var(--text-muted);
+        pointer-events: none;
     }
 
     .status-counts {
@@ -753,7 +874,14 @@
             width: 33px;
         }
         .editor {
-            padding: 14px;
+            padding: 12px;
+        }
+        .uyghur-kb-dock {
+            margin: 0 -8px;
+        }
+        .uyghur-kb-key {
+            height: 39px;
+            font-size: 20px;
         }
     }
     </style>
@@ -773,6 +901,7 @@
                 <button type="button" class="btn btn-icon" id="redoBtn" title="Redo" disabled>↷</button>
                 <button type="button" class="btn btn-primary" id="copyBtn" title="Copy all text">Copy</button>
                 <div class="toolbar-spacer"></div>
+                <button type="button" class="btn active-toggle" id="keyboardToggleBtn" title="Toggle built-in Old Uyghur keyboard">⌨ Keys</button>
                 <button type="button" class="btn" id="charsToggleBtn" title="Insert special Old Uyghur characters">Chars</button>
                 <button type="button" class="btn" id="settingsToggleBtn" title="Appearance and export settings">Settings ⚙</button>
             </div>
@@ -884,6 +1013,9 @@
                 <span id="saveStatusText">Saved</span>
             </div>
         </div>
+
+        <!-- صفحه‌کلید مجازی داخلی اویغوری باستان -->
+        <section class="uyghur-kb-dock open" id="uyghurKeyboardDock" aria-label="Old Uyghur virtual keyboard"></section>
     </div>
 
     <!-- ورودی‌های مخفی فایل -->
@@ -966,6 +1098,8 @@
         const undoBtn = document.getElementById('undoBtn');
         const redoBtn = document.getElementById('redoBtn');
         const copyBtn = document.getElementById('copyBtn');
+        const keyboardToggleBtn = document.getElementById('keyboardToggleBtn');
+        const uyghurKeyboardDock = document.getElementById('uyghurKeyboardDock');
         const charsToggleBtn = document.getElementById('charsToggleBtn');
         const settingsToggleBtn = document.getElementById('settingsToggleBtn');
         const quickInsertBar = document.getElementById('quickInsertBar');
@@ -1999,12 +2133,19 @@
         undoBtn.addEventListener('click', performUndo);
         redoBtn.addEventListener('click', performRedo);
 
-        // دکمه کپی متن
+        // دکمه کپی متن (با پشتیبانی AndroidBridge آفلاین)
         copyBtn.addEventListener('click', async () => {
             const text = getEditorText();
             if (!text.trim()) {
                 flashButton(copyBtn, 'Copy', 'Empty', false);
                 return;
+            }
+            if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === 'function') {
+                try {
+                    window.AndroidBridge.copyToClipboard(text);
+                    flashButton(copyBtn, 'Copy', 'Copied ✓', true);
+                    return;
+                } catch (e) {}
             }
             try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2029,6 +2170,221 @@
                 }
             }
         });
+
+        // صفحه‌کلید مجازی داخلی اویغوری باستان (پوشش کامل ۳۲ نویسه Qocho)
+        let kbOpen = storageGet('savedUyghurKbOpen') !== 'false';
+        let kbLayer = 'alpha';
+
+        const KB_QUICK_MARKS = [
+            { display: '\u25CC\uD803\uDF82', value: '\uD803\uDF82', title: 'Dot Above (U+10F82)' },
+            { display: '\u25CC\uD803\uDF83', value: '\uD803\uDF83', title: 'Dot Below (U+10F83)' },
+            { display: '\u25CC\uD803\uDF84', value: '\uD803\uDF84', title: 'Two Dots Above (U+10F84)' },
+            { display: '\u25CC\uD803\uDF85', value: '\uD803\uDF85', title: 'Two Dots Below (U+10F85)' },
+            { display: '\uD803\uDF86', value: '\uD803\uDF86', title: 'Punctuation Bar (U+10F86)' },
+            { display: '\uD803\uDF87', value: '\uD803\uDF87', title: 'Two Bars (U+10F87)' },
+            { display: '\uD803\uDF88', value: '\uD803\uDF88', title: 'Two Dots (U+10F88)' },
+            { display: '\uD803\uDF89', value: '\uD803\uDF89', title: 'Four Dots (U+10F89)' },
+            { display: '\uD802\uDEF2', value: '\uD802\uDEF2', title: 'Manichaean Double Dot (U+10AF2)' }
+        ];
+
+        const KB_ALPHA_ROWS = [
+            [
+                { label: '\uD803\uDF72', hint: 'Q', value: '\uD803\uDF72' },
+                { label: '\uD803\uDF71', hint: 'W', value: '\uD803\uDF71' },
+                { label: '\uD803\uDF76', hint: 'E', value: '\uD803\uDF76' },
+                { label: '\uD803\uDF7E', hint: 'R', value: '\uD803\uDF7E' },
+                { label: '\uD803\uDF80', hint: 'T', value: '\uD803\uDF80' },
+                { label: '\uD803\uDF76', hint: 'Y', value: '\uD803\uDF76' },
+                { label: '\uD803\uDF73', hint: 'U', value: '\uD803\uDF73' },
+                { label: '\uD803\uDF76', hint: 'I', value: '\uD803\uDF76' },
+                { label: '\uD803\uDF73', hint: 'O', value: '\uD803\uDF73' },
+                { label: '\uD803\uDF7C', hint: 'P', value: '\uD803\uDF7C' }
+            ],
+            [
+                { label: '\uD803\uDF70', hint: 'A', value: '\uD803\uDF70' },
+                { label: '\uD803\uDF7B', hint: 'S', value: '\uD803\uDF7B' },
+                { label: '\uD803\uDF78', hint: 'D', value: '\uD803\uDF78' },
+                { label: '\uD803\uDF7C', hint: 'F', value: '\uD803\uDF7C' },
+                { label: '\uD803\uDF72', hint: 'G', value: '\uD803\uDF72' },
+                { label: '\uD803\uDF75', hint: 'H', value: '\uD803\uDF75' },
+                { label: '\uD803\uDF89', hint: 'J', value: '\uD803\uDF89' },
+                { label: '\uD803\uDF77', hint: 'K', value: '\uD803\uDF77' },
+                { label: '\uD803\uDF81', hint: 'L', value: '\uD803\uDF81' }
+            ],
+            [
+                { label: '123', action: 'layer', cls: 'fn-key', flex: 1.35 },
+                { label: '\uD803\uDF74', hint: 'Z', value: '\uD803\uDF74' },
+                { label: '\uD803\uDF7F', hint: 'X', value: '\uD803\uDF7F' },
+                { label: '\uD803\uDF7D', hint: 'C', value: '\uD803\uDF7D' },
+                { label: '\uD803\uDF71', hint: 'V', value: '\uD803\uDF71' },
+                { label: '\uD803\uDF7C', hint: 'B', value: '\uD803\uDF7C' },
+                { label: '\uD803\uDF7A', hint: 'N', value: '\uD803\uDF7A' },
+                { label: '\uD803\uDF79', hint: 'M', value: '\uD803\uDF79' },
+                { label: '⌫', action: 'backspace', cls: 'fn-key', flex: 1.35 }
+            ],
+            [
+                { label: 'IME', action: 'system_ime', cls: 'fn-key', flex: 1.2 },
+                { label: 'ZWNJ', value: '\u200C', cls: 'fn-key', flex: 1.1 },
+                { label: 'Space', value: ' ', cls: 'fn-key', flex: 3.4 },
+                { label: 'ZWJ', value: '\u200D', cls: 'fn-key', flex: 1.1 },
+                { label: '↵', value: '\n', cls: 'accent-key', flex: 1.2 }
+            ]
+        ];
+
+        const KB_SYM_ROWS = [
+            ['1','2','3','4','5','6','7','8','9','0'].map((d) => ({ label: d, value: d, cls: 'fn-key' })),
+            [
+                { label: '\u25CC\uD803\uDF82', value: '\uD803\uDF82' },
+                { label: '\u25CC\uD803\uDF83', value: '\uD803\uDF83' },
+                { label: '\u25CC\uD803\uDF84', value: '\uD803\uDF84' },
+                { label: '\u25CC\uD803\uDF85', value: '\uD803\uDF85' },
+                { label: '\uD803\uDF86', value: '\uD803\uDF86' },
+                { label: '\uD803\uDF87', value: '\uD803\uDF87' },
+                { label: '\uD803\uDF88', value: '\uD803\uDF88' },
+                { label: '\uD803\uDF89', value: '\uD803\uDF89' },
+                { label: '\uD802\uDEF2', value: '\uD802\uDEF2' }
+            ],
+            [
+                { label: 'ABC', action: 'layer', cls: 'fn-key', flex: 1.4 },
+                { label: '\u0640', hint: 'Tat', value: '\u0640' },
+                { label: '\u25CC', hint: 'Cir', value: '\u25CC' },
+                { label: 'ZWNJ', value: '\u200C', cls: 'fn-key', flex: 1.2 },
+                { label: 'ZWJ', value: '\u200D', cls: 'fn-key', flex: 1.1 },
+                { label: 'NBSP', value: '\u00A0', cls: 'fn-key', flex: 1.2 },
+                { label: '⌫', action: 'backspace', cls: 'fn-key', flex: 1.4 }
+            ],
+            [
+                { label: 'IME', action: 'system_ime', cls: 'fn-key', flex: 1.2 },
+                { label: '-', value: '-', cls: 'fn-key', flex: 1.0 },
+                { label: 'Space', value: ' ', cls: 'fn-key', flex: 3.4 },
+                { label: '/', value: '/', cls: 'fn-key', flex: 1.0 },
+                { label: '↵', value: '\n', cls: 'accent-key', flex: 1.4 }
+            ]
+        ];
+
+        function oldUyghurCcc(cp) {
+            if (cp === 0x10F83 || cp === 0x10F85) return 220;
+            if (cp === 0x10F82 || cp === 0x10F84) return 230;
+            return 0;
+        }
+
+        function insertUyghurFromKeyboard(str) {
+            pushHistoryImmediate();
+            const cp = str.codePointAt(0);
+            if (oldUyghurCcc(cp) === 220) {
+                const full = getEditorText();
+                const caret = getCaretOffset();
+                const before = full.slice(0, caret);
+                const cps = Array.from(before);
+                let tailMarks = [];
+                while (cps.length && oldUyghurCcc(cps[cps.length - 1].codePointAt(0)) > 220) {
+                    tailMarks.unshift(cps.pop());
+                }
+                if (tailMarks.length) {
+                    const reordered = cps.join('') + str + tailMarks.join('');
+                    const nextText = reordered + full.slice(caret);
+                    setEditorText(nextText, reordered.length);
+                    markDirtyAndDraft();
+                    pushHistoryImmediate();
+                    return;
+                }
+            }
+            insertPlainTextAtCaret(str);
+            updateCounts();
+            markDirtyAndDraft();
+            pushHistoryImmediate();
+        }
+
+        function deleteBackwardAtCaret() {
+            const full = getEditorText();
+            if (!full.length) return;
+            const caret = getCaretOffset();
+            if (caret <= 0) return;
+            pushHistoryImmediate();
+            const before = full.slice(0, caret);
+            const lastUnit = before.charCodeAt(before.length - 1);
+            const delLen = (lastUnit >= 0xDC00 && lastUnit <= 0xDFFF && before.length >= 2) ? 2 : 1;
+            const nextText = before.slice(0, before.length - delLen) + full.slice(caret);
+            setEditorText(nextText, caret - delLen);
+            markDirtyAndDraft();
+            pushHistoryImmediate();
+        }
+
+        function setVirtualKeyboardOpen(open, openSystemIme) {
+            kbOpen = Boolean(open);
+            uyghurKeyboardDock.classList.toggle('open', kbOpen);
+            keyboardToggleBtn.classList.toggle('active-toggle', kbOpen);
+            editor.setAttribute('inputmode', kbOpen ? 'none' : 'text');
+            storageSet('savedUyghurKbOpen', kbOpen ? 'true' : 'false');
+            if (!kbOpen && openSystemIme) {
+                editor.focus();
+                if (window.AndroidBridge && typeof window.AndroidBridge.openKeyboardPicker === 'function') {
+                    window.AndroidBridge.openKeyboardPicker();
+                }
+            }
+        }
+
+        function renderVirtualKeyboard() {
+            uyghurKeyboardDock.innerHTML = '';
+
+            const strip = document.createElement('div');
+            strip.className = 'uyghur-kb-strip';
+            KB_QUICK_MARKS.forEach((m) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'uyghur-kb-chip';
+                btn.title = m.title;
+                btn.textContent = m.display;
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    insertUyghurFromKeyboard(m.value);
+                });
+                strip.appendChild(btn);
+            });
+            uyghurKeyboardDock.appendChild(strip);
+
+            const rows = kbLayer === 'alpha' ? KB_ALPHA_ROWS : KB_SYM_ROWS;
+            rows.forEach((rowDef) => {
+                const row = document.createElement('div');
+                row.className = 'uyghur-kb-row';
+                rowDef.forEach((k) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'uyghur-kb-key' + (k.cls ? ' ' + k.cls : '');
+                    if (k.flex) btn.style.flex = String(k.flex);
+                    btn.textContent = k.label;
+                    if (k.hint) {
+                        const hint = document.createElement('span');
+                        hint.className = 'uyghur-kb-hint';
+                        hint.textContent = k.hint;
+                        btn.appendChild(hint);
+                    }
+                    btn.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        if (k.action === 'layer') {
+                            kbLayer = kbLayer === 'alpha' ? 'sym' : 'alpha';
+                            renderVirtualKeyboard();
+                        } else if (k.action === 'backspace') {
+                            deleteBackwardAtCaret();
+                        } else if (k.action === 'system_ime') {
+                            setVirtualKeyboardOpen(false, true);
+                        } else if (typeof k.value === 'string') {
+                            insertUyghurFromKeyboard(k.value);
+                        }
+                    });
+                    row.appendChild(btn);
+                });
+                uyghurKeyboardDock.appendChild(row);
+            });
+        }
+
+        keyboardToggleBtn.addEventListener('click', () => {
+            setVirtualKeyboardOpen(!kbOpen, false);
+            if (!kbOpen) editor.focus();
+        });
+
+        renderVirtualKeyboard();
+        setVirtualKeyboardOpen(kbOpen, false);
 
         // باز و بسته کردن نوار نویسه‌ها و پنل تنظیمات
         charsToggleBtn.addEventListener('click', () => {
